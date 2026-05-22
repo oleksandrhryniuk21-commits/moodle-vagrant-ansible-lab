@@ -1,0 +1,2 @@
+[moodle_servers]
+default ansible_connection=local

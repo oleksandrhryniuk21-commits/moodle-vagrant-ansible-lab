@@ -1,0 +1,57 @@
+---
+- name: Розгортання інфраструктури Moodle локально
+  hosts: all
+  become: true
+
+  tasks:
+    - name: 1. Оновлення системи та встановлення базових утиліт
+      apt:
+        update_cache: yes
+        name: ['git', 'curl', 'software-properties-common']
+        state: present
+
+    - name: 2. Встановлення веб-сервера Apache та бази даних MariaDB
+      apt:
+        name: ['apache2', 'mariadb-server', 'mariadb-client']
+        state: present
+
+    - name: 3. Встановлення PHP та необхідних розширень для Moodle
+      apt:
+        name: [
+          'php', 'libapache2-mod-php', 'php-mysqli', 'php-xml', 
+          'php-curl', 'php-zip', 'php-gd', 'php-intl', 'php-mbstring', 
+          'php-soap', 'php-tokenizer', 'php-xmlrpc'
+        ]
+        state: present
+
+    # --- ДОДАЄМО ЦЮ ТАСКУ ТУТ ---
+    - name: Додати директорію Moodle до безпечних у Git
+      command: git config --global --add safe.directory /var/www/html/moodle
+      changed_when: false
+
+    - name: 4. Завантаження останньої стабільної версії Moodle
+      git:
+        repo: 'https://github.com/moodle/moodle.git'
+        dest: /var/www/html/moodle
+        depth: 1
+        version: 'MOODLE_403_STABLE'
+
+    - name: 5. Створення директорії для даних Moodle (moodledata)
+      file:
+        path: /var/www/moodledata
+        state: directory
+        owner: www-data
+        group: www-data
+        mode: '0777'
+
+    - name: 6. Налаштування прав доступу для папки Moodle
+      file:
+        path: /var/www/html/moodle
+        owner: www-data
+        group: www-data
+        recurse: yes
+
+    - name: 7. Перезапуск веб-сервера Apache
+      service:
+        name: apache2
+        state: restarted
